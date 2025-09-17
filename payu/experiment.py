@@ -586,7 +586,8 @@ class Experiment(object):
             os.environ[var] = env_value
 
         mpi_config = self.config.get('mpi', {})
-        mpi_runcmd = mpi_config.get('runcmd', 'mpirun')
+       # mpi_runcmd = mpi_config.get('runcmd', 'mpirun')
+        mpi_runcmd = mpi_config.get('runcmd', 'srun') # SLURM 
 
         if self.config.get('scalasca', False):
             mpi_runcmd = ' '.join(['scalasca -analyze', mpi_runcmd])
@@ -595,8 +596,10 @@ class Experiment(object):
         mpi_flags = mpi_config.get('flags', [])
         if not mpi_flags:
             # DEPRECATED: confusing and a duplication of flags config
-            if 'mpirun' in self.config:
-                mpi_flags = self.config.get('mpirun')
+            #if 'mpirun' in self.config:
+            if 'srun' in self.config: # SLURM
+                #mpi_flags = self.config.get('mpirun')
+                mpi_flags = self.config.get('srun') # SLURM
                 print('payu: warning: mpirun config option is deprecated.'
                       '  Use mpi: flags option instead')
             else:
@@ -636,11 +639,11 @@ class Experiment(object):
 
             model_prog = []
 
-            wdir_arg = '-wdir'
-            if self.config.get('scheduler') == 'slurm':
-                # Option to set the working directory differs in slurm
-                wdir_arg = '--chdir'
-            model_prog.append(f'{wdir_arg} {model.work_path}')
+            # wdir_arg = '-wdir'
+            # if self.config.get('scheduler') == 'slurm':
+            #     # Option to set the working directory differs in slurm
+            #     wdir_arg = '--chdir'
+            # model_prog.append(f'{wdir_arg} {model.work_path}')
 
             # Append any model-specific MPI flags
             model_flags = model.config.get('mpiflags', [])
@@ -649,23 +652,73 @@ class Experiment(object):
             else:
                 model_prog.extend(model_flags)
 
+            model_partition=model.config.get('partition')
             model_ncpus = model.config.get('ncpus')
+            model_nodes = model.config.get('nnodes')
+            model_tasks_per_node = model.config.get('npernode')
+
             if model_ncpus:
                 if self.config.get('scheduler') == 'slurm':
+                     # USE ONLY FOR PROFILING
+                     # # Ensure that the directory for mpiP logs exists 
+                     # mpiP_dir = os.path.join(self.work_path, 'mpiP_perf_profiles')
+                     # os.makedirs(mpiP_dir, exist_ok=True)
+                     # # Uncomment the lines to actually create and write to the log files - not working currently, instead write to random file in the atmosphere folder and .err file
+                     # f_out_mpiP = open(os.path.join(mpiP_dir, f'{model.model_type}.mpiP.prof'), 'w')
+                     # f_out_perf = open(os.path.join(mpiP_dir, f'{model.model_type}.perf.prof'), 'w')
+
+                     # #    Example for logging to the files - not working currently, instead write to random file in the atmosphere folder and .err file
+                     # f_out_mpiP.write("Some data related to mpiP profile")
+                     # f_out_perf.write("Some performance data")
+
                     model_prog.append('-n {0}'.format(model_ncpus))
+                    add_arg = '--exact'
+                    model_prog.append(f'{add_arg}')
+                    model_prog.append('--partition={0}'.format(model_partition))           # Set the partition for each step job of srun 
+                    #model_prog.append('--gres=tmpfs:{0}'.format(model_memory)) 
+                    wdir_arg = '--chdir'
+                    model_prog.append(f'{wdir_arg} {model.work_path}')
+                    model_prog.append('--nodes={0}'.format(model_nodes))                    # Set number of nodes
+                    #model_prog.append('--ntasks-per-node={0} --mpi=pmix --export=ALL,OMPI_MCA_oob_tcp_if_include=ib0'.format(model_tasks_per_node)) 
+                    model_prog.append('--ntasks-per-node={0}'.format(model_tasks_per_node))  
+                
+                    # # Wrap perf + mpiP
+                    # mpi_env_vars = (
+                    # f'env MPIP_ARG_LOGFILE={f_out_mpiP.name} '
+                    # 'MPIP_ARG_LOGFILE_TYPE=merged '
+                    # 'MPIP_ARG_TIMING_THRESH=0.1 '
+                    # 'MPIP_ARG_MSG_SIZE=1 '
+                    # 'MPIP_ARG_REPORT=full '
+                    # 'MPIP_ARG_TRACELEVEL=1 '
+                    # 'MPIP_TIME=clock_gettime '
+                    # 'LD_PRELOAD=/leonardo/home/userexternal/ntilinin/ACCESS-NRI/release/linux-rhel8-x86_64_v4/gcc-8.5.0/mpip-3.5-wz3kzhgv3lbmgdbgw2i45opob4ck2n4v/lib/libmpiP.so'
+                    # )
+               
+                    # perf_cmd = (
+                    # f'perf stat -e cycles,instructions,cache-misses,branch-misses,context-switches,cpu-migrations,page-faults '
+                    # f'-- {mpi_env_vars}'
+                    # )
+                    # # Wrap entire command in shell execution string
+                    # model_prog.append(perf_cmd)
+
+                    # model_prog.append('--ntasks={0}'.format(model_ncpus))                    # Set total tasks
+                    # if model_nodes:
+                    #     model_prog.append('--nodes={0}'.format(model_nodes))                 # Set number of nodes
+                    # if tasks_per_node:
+                    #     model_prog.append('--ntasks-per-node={0}'.format(tasks_per_node))    # Set tasks per node   
                 else:
                     # Default to preferred mpirun syntax
                     model_prog.append('-np {0}'.format(model_ncpus))
 
-            model_npernode = model.config.get('npernode')
+            #model_npernode = model.config.get('npernode')
             # TODO: New Open MPI format?
-            if model_npernode:
-                npernode_flag = ('-map-by ppr:{0}:node'
-                                  ''.format(model_npernode))
+            # if model_npernode:
+            #     npernode_flag = ('-map-by ppr:{0}:node'
+            #                       ''.format(model_npernode))
 
-                if self.config.get('scalasca', False):
-                    npernode_flag = '\"{0}\"'.format(npernode_flag)
-                model_prog.append(npernode_flag)
+            #     if self.config.get('scalasca', False):
+            #         npernode_flag = '\"{0}\"'.format(npernode_flag)
+            #     model_prog.append(npernode_flag)
 
             if self.config.get('hpctoolkit', False):
                 os.environ['HPCRUN_EVENT_LIST'] = 'WALLCLOCK@5000'

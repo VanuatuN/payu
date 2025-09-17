@@ -36,7 +36,8 @@ def runcmd(model_type, config_path, init_run, lab_path, dir_path):
         default_ncpus = 2
         default_queue = 'express'
 
-    collate_queue = collate_config.get('queue', default_queue)
+    #collate_queue = collate_config.get('queue', default_queue)
+    collate_queue = collate_config.get('partition', default_queue) #SLURM
     pbs_config['queue'] = collate_queue
 
     n_cpus_request = collate_config.get('ncpus', default_ncpus)
@@ -74,7 +75,8 @@ def runcmd(model_type, config_path, init_run, lab_path, dir_path):
     qsub_flags = []
     iflags = iter(pbs_config.get('qsub_flags', '').split())
     for flag in iflags:
-        if flag == '-l':
+        #if flag == '-l':
+        if flag == '--constraint': #SLURM
             try:
                 flag += ' ' + next(iflags)
             except StopIteration:
