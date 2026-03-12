@@ -40,7 +40,7 @@ class Slurm(Scheduler):
         
         pbs_flags = []
         # Retrieve project and append to flags
-        pbs_flags.append('-A {}'.format(pbs_config.get('account'))) 
+        #pbs_flags.append('-A {}'.format(pbs_config.get('account'))) 
         pbs_flags.append('--partition={}'.format(pbs_config.get('partition')))
         #pbs_flags.append('--mpi={}'.format(pbs_config.get('pmix'))) 
         # Retrieve walltime and ntasks and append to flags
@@ -50,7 +50,7 @@ class Slurm(Scheduler):
         #pbs_flags.append('--ntasks-per-node={}'.format(pbs_config.get('npernode')))
         
         #pbs_flags.append('--mem={}'.format(pbs_config.get('mem')))
-        pbs_flags.append('--gres=tmpfs:{}'.format(pbs_config.get('mem')))
+        #pbs_flags.append('--gres=tmpfs:{}'.format(pbs_config.get('mem')))
 
         # # Flags which need to be addressed
         # pbs_flags.append('--qos=debug')
