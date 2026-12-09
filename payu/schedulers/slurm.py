@@ -29,14 +29,43 @@ class Slurm(Scheduler):
 
         payu_path = pbs_vars.get('PAYU_PATH', os.path.dirname(sys.argv[0]))
         pbs_script = check_exe_path(payu_path, pbs_script)
-
+        
         pbs_flags = []
-        pbs_flags.append('--time={}'.format(pbs_config.get('walltime')))
-        pbs_flags.append('--ntasks={}'.format(pbs_config.get('ncpus')))
+        # Retrieve project and append to flags
+        # Retrieve project and partition
+        pbs_flags.append('-A {}'.format(pbs_config.get('account')))
+        pbs_flags.append('--partition={}'.format(pbs_config.get('partition')))
+        if pbs_config.get('qos'):
+            pbs_flags.append('--qos={}'.format(pbs_config['qos']))
 
-        # Flags which need to be addressed
-        pbs_flags.append('--qos=debug')
-        pbs_flags.append('--cluster=c4')
+        # Payu stores walltime internally in seconds.
+        # Slurm interprets a bare integer as minutes, so convert seconds
+        # back to HH:MM:SS (or D-HH:MM:SS).
+        walltime = pbs_config.get('walltime')
+        if isinstance(walltime, (int, float)):
+            walltime = int(walltime)
+            days, rem = divmod(walltime, 86400)
+            hours, rem = divmod(rem, 3600)
+            minutes, seconds = divmod(rem, 60)
+
+            if days:
+                walltime = f'{days}-{hours:02d}:{minutes:02d}:{seconds:02d}'
+            else:
+                walltime = f'{hours:02d}:{minutes:02d}:{seconds:02d}'
+
+        pbs_flags.append('--time={}'.format(walltime))
+        pbs_flags.append('--ntasks={}'.format(pbs_config.get('ncpus')))
+        pbs_flags.append('--nodes={}'.format(pbs_config.get('nnodes')))
+        #pbs_flags.append('--ntasks-per-node={}'.format(pbs_config.get('npernode')))
+        
+        #pbs_flags.append('--mem={}'.format(pbs_config.get('mem')))
+        #pbs_flags.append('--gres=tmpfs:{}'.format(pbs_config.get('mem')))
+        if pbs_config.get('partition', '').startswith('dcgp_'):
+             pbs_flags.append('--gres=tmpfs:{}'.format(pbs_config.get('mem')))
+
+        # # Flags which need to be addressed
+        # pbs_flags.append('--qos=debug')
+        # pbs_flags.append('--cluster=c4')
 
         # Construct job submission command
         cmd = 'sbatch {flags} --wrap="{python} {script}"'.format(

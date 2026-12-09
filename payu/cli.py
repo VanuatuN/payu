@@ -6,7 +6,7 @@
    :copyright: Copyright 2011 Marshall Ward, see AUTHORS for details.
    :license: Apache License, Version 2.0, see LICENSE for details
 """
-
+from string import Template
 import argparse
 import sysconfig
 import importlib
@@ -45,6 +45,8 @@ def parse():
         parser.print_help()
     else:
         args = vars(parser.parse_args())
+        # Print the parsed command-line arguments
+        print("Parsed arguments:", args)
         run_cmd = args.pop('run_cmd')
         run_cmd(**args)
 
@@ -160,14 +162,40 @@ def set_env_vars(init_run=None, n_runs=None, lab_path=None, dir_path=None,
     return payu_env_vars
 
 
-def submit_job(script, config, vars=None):
-    """Submit a userscript the scheduler."""
+# def submit_job(script, config, vars=None):
+#     """Submit a userscript the scheduler."""
 
-    # TODO: Temporary stub to replicate the old approach
+#     # TODO: Temporary stub to replicate the old approach
+#     sched_name = config.get('scheduler', DEFAULT_SCHEDULER_CONFIG)
+#     sched_type = scheduler_index[sched_name]
+#     sched = sched_type()
+#     cmd = sched.submit(script, config, vars)
+#     print(cmd)
+
+#     subprocess.check_call(shlex.split(cmd))
+
+def submit_job(script, config, vars=None):
+    """Submit a userscript to the scheduler."""
+
     sched_name = config.get('scheduler', DEFAULT_SCHEDULER_CONFIG)
     sched_type = scheduler_index[sched_name]
     sched = sched_type()
+
+    # Environment inherited by sbatch and therefore by the submitted job
+    submit_env = os.environ.copy()
+
+    # PAYU_* / module environment
+    if vars:
+        for key, value in vars.items():
+            submit_env[key] = str(value)
+
+    # Explicit environment from config.yaml
+    for key, value in config.get('env', {}).items():
+        if isinstance(value, str):
+            value = Template(value).safe_substitute(submit_env)
+        submit_env[key] = str(value)
+
     cmd = sched.submit(script, config, vars)
     print(cmd)
 
-    subprocess.check_call(shlex.split(cmd))
+    subprocess.check_call(shlex.split(cmd), env=submit_env)

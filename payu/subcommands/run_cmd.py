@@ -35,8 +35,8 @@ def runcmd(model_type, config_path, init_run, n_runs, lab_path,
 
     # TODO: Create drivers for servers
     platform = pbs_config.get('platform', {})
-    max_cpus_per_node = platform.get('nodesize', 48)
-    max_ram_per_node = platform.get('nodemem', 192)
+    max_cpus_per_node = platform.get('nodesize', 56)
+    max_ram_per_node = platform.get('nodemem', 512)
 
     # Adjust the CPUs for any model-specific settings
     # TODO: Incorporate this into the Model driver

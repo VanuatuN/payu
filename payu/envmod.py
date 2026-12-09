@@ -85,9 +85,9 @@ def setup(basepath=DEFAULT_BASEPATH):
     # the problematic variable here.  But a more general solution would be nice
     # someday.
 
-    if 'BASH_FUNC_module()' in os.environ:
-        bash_func_module = os.environ['BASH_FUNC_module()']
-        os.environ['BASH_FUNC_module()'] = bash_func_module.replace('\n', ';')
+    # if 'BASH_FUNC_module()' in os.environ:
+    #     bash_func_module = os.environ['BASH_FUNC_module()']
+    #     os.environ['BASH_FUNC_module()'] = bash_func_module.replace('\n', ';')
 
 
 def module(command, *args):
@@ -99,6 +99,7 @@ def module(command, *args):
               ''.format(command))
         return
 
+    #modulecmd = '/usr/bin/modulecmd' 
     modulecmd = ('{0}/bin/modulecmd'.format(os.environ['MODULESHOME']))
 
     cmd = '{0} python {1} {2}'.format(modulecmd, command, ' '.join(args))
@@ -120,7 +121,7 @@ def lib_update(required_libs, lib_name):
             # pylint: disable=unbalanced-tuple-unpacking
             mod_name, mod_version = fsops.splitpath(lib_path)[2:4]
 
-            module('unload', mod_name)
+            #module('unload', mod_name)
             module('load', os.path.join(mod_name, mod_version))
             return '{0}/{1}'.format(mod_name, mod_version)
 
@@ -203,5 +204,6 @@ def check_modulefile(modulefile: str) -> None:
 def run_module_cmd(subcommand, *args):
     """Wrapper around subprocess module command that captures output"""
     modulecmd = f"{os.environ['MODULESHOME']}/bin/modulecmd bash"
+    #modulecmd = "/usr/bin/modulecmd bash"
     command = f"{modulecmd} {subcommand} {' '.join(args)}"
     return subprocess.run(command, shell=True, text=True, capture_output=True)

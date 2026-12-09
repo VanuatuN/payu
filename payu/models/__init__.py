@@ -17,6 +17,7 @@ from payu.models.um import UnifiedModel
 from payu.models.ww3 import WW3
 from payu.models.qgcm import Qgcm
 from payu.models.yatm import Yatm
+from payu.models.speedy import Speedy
 
 from payu.models.model import Model
 
@@ -40,6 +41,7 @@ index = {
     'qgcm':       Qgcm,
     'cable':      Cable,
     'staged_cable':   StagedCable,
+    'speedy': Speedy,
 
     # Default
     'default':    Model,
